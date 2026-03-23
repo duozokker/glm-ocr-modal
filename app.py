@@ -51,6 +51,7 @@ vllm_cache = modal.Volume.from_name("glm-ocr-vllm-cache", create_if_missing=True
 @app.function(
     image=vllm_image,
     volumes={"/root/.cache/huggingface": hf_cache},
+    secrets=[modal.Secret.from_name("huggingface", required_keys=["HF_TOKEN"])],
     timeout=20 * MINUTES,
 )
 def download_model():
@@ -67,6 +68,7 @@ def download_model():
     gpu="A10G",  # 24 GB VRAM — plenty for 0.9B model
     scaledown_window=5 * MINUTES,
     timeout=10 * MINUTES,
+    secrets=[modal.Secret.from_name("huggingface", required_keys=["HF_TOKEN"])],
     volumes={
         "/root/.cache/huggingface": hf_cache,
         "/root/.cache/vllm": vllm_cache,
