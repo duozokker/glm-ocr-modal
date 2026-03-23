@@ -30,6 +30,7 @@ PROMPT_SHORTCUTS = {
     "formula": "Formula Recognition:",
     "table": "Table Recognition:",
 }
+DEFAULT_MODEL = "glm-ocr"
 
 
 def image_to_data_url(path: str) -> str:
@@ -50,7 +51,9 @@ def main():
     parser.add_argument("--image", required=True, help="Image path or URL")
     parser.add_argument("--prompt", default="text", help="text, formula, table, or custom")
     parser.add_argument("--url", default=os.getenv("MODAL_OCR_URL"), help="Modal endpoint URL")
+    parser.add_argument("--model", default=DEFAULT_MODEL, help="Served model name")
     parser.add_argument("--max-tokens", type=int, default=4096)
+    parser.add_argument("--output", help="Optional path to save the OCR result as Markdown")
     args = parser.parse_args()
 
     if not args.url:
@@ -67,7 +70,7 @@ def main():
 
     url = f"{args.url.rstrip('/')}/v1/chat/completions"
     payload = {
-        "model": "zai-org/GLM-OCR",
+        "model": args.model,
         "max_tokens": args.max_tokens,
         "temperature": 0.01,
         "messages": [{
@@ -81,6 +84,7 @@ def main():
 
     print(f"Image:  {args.image}")
     print(f"Prompt: {prompt}")
+    print(f"Model:  {args.model}")
     print(f"URL:    {url}")
     print()
 
@@ -100,7 +104,14 @@ def main():
     print(f"Tokens: {usage.get('completion_tokens', '?')} out, {usage.get('prompt_tokens', '?')} in")
     print(f"{'='*60}")
     if choices:
-        print(choices[0]["message"]["content"])
+        content = choices[0]["message"]["content"]
+        print(content)
+        if args.output:
+            output_path = Path(args.output)
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            output_path.write_text(content, encoding="utf-8")
+            print()
+            print(f"Saved Markdown to: {output_path}")
     else:
         print(json.dumps(result, indent=2))
 
